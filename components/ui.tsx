@@ -23,6 +23,11 @@ import {
 import { useLang } from "./language";
 import type { Category } from "../lib/domain";
 import type { Key } from "../lib/copy";
+export function rupees(paise: number) {
+  return paise % 100 === 0
+    ? `₹${paise / 100}`
+    : `₹${(paise / 100).toFixed(2)}`;
+}
 export const symbols = {
   puncture: Disc3,
   starting: KeyRound,
@@ -67,7 +72,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </nav>
           <div className="headActions">
             {path !== "/about" && (
-              <button className="language" onClick={toggle}>
+              <button type="button" className="language" onClick={toggle}>
                 {t("language")}
               </button>
             )}
@@ -289,6 +294,20 @@ export function Home() {
             </div>
           </div>
         </div>
+      </div>
+      <DemoNote />
+    </>
+  );
+}
+export function NotFoundView() {
+  const { t } = useLang();
+  return (
+    <>
+      <Title kicker="brand" title="notFound" subtitle="notFoundText" />
+      <div className="panel notFoundPanel">
+        <Link className="primary" href="/">
+          {t("back")}
+        </Link>
       </div>
       <DemoNote />
     </>

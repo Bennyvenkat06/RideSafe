@@ -24,3 +24,12 @@ test("terminal outcomes cannot be reopened and cancellation stops at departure",
     "APPROVED",
   ]);
 });
+test("non-terminal statuses always have at least one valid transition", () => {
+  for (const s of flow) {
+    if (terminal(s)) continue;
+    assert.ok(
+      Object.values(transitions).some((rule) => rule.from.includes(s)),
+      s + " should have outgoing transition",
+    );
+  }
+});

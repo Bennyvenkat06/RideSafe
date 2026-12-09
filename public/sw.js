@@ -34,11 +34,11 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/api/")
   )
     return;
-  event.respondWith(
-    fetch(req).catch(
-      async () =>
-        (await (await caches.open(cacheName)).match(offline)) ||
-        Response.error(),
-    ),
-  );
+  const fallback = async () =>
+    (await (await caches.open(cacheName)).match(offline)) || Response.error();
+  if (self.navigator && self.navigator.onLine === false) {
+    event.respondWith(fallback());
+    return;
+  }
+  event.respondWith(fetch(req).catch(fallback));
 });

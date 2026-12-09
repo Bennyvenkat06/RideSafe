@@ -50,10 +50,18 @@ export function Safety() {
       </div>
       <p className="sources">
         {t("sources")}{" "}
-        <a href="https://112.gov.in/">
+        <a
+          href="https://112.gov.in/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           112.gov.in <ArrowUpRight size={13} />
         </a>
-        <a href="https://nhai.gov.in/">
+        <a
+          href="https://nhai.gov.in/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           NHAI <ArrowUpRight size={13} />
         </a>
       </p>

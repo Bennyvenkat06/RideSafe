@@ -14,7 +14,7 @@ import { areas, type Area, type Category, type Mechanic } from "../lib/domain";
 import { api, errorKey } from "../lib/client";
 import type { Key } from "../lib/copy";
 import { useLang } from "./language";
-import { Title, DemoNote, SafetyCard } from "./ui";
+import { Title, DemoNote, SafetyCard, rupees } from "./ui";
 export const providerKey = (name: string): Key =>
   name === "Demo Road Crew"
     ? "demoRoad"
@@ -130,7 +130,7 @@ export function AssistanceDesk({ category }: { category: Category }) {
                   onChange={(e) => {
                     locationAttempt.current++;
                     setGps(null);
-                    setArea(e.target.value as Area);
+                    setArea(e.target.value as Area | "");
                   }}
                 >
                   <option value="">{t("areaPlaceholder")}</option>
@@ -149,6 +149,7 @@ export function AssistanceDesk({ category }: { category: Category }) {
               <div className="row">
                 <h2>{t("matches")}</h2>
                 <button
+                  type="button"
                   className="textBtn"
                   onClick={() => {
                     setRows(null);
@@ -165,7 +166,15 @@ export function AssistanceDesk({ category }: { category: Category }) {
                 {area}
               </p>
               <p>{t("illustrative")}</p>
-              {!rows.some((m) => m.available) && <p>{t("noMatchesText")}</p>}
+              {!rows.some((m) => m.available) && (
+                <div className="emptyNotice" role="status">
+                  <h3>{t("noMatches")}</h3>
+                  <p>{t("noMatchesText")}</p>
+                  <Link className="secondary" href="/safety">
+                    {t("openSafety")}
+                  </Link>
+                </div>
+              )}
               {rows.map((m) => (
                 <article className="provider" key={m.id}>
                   <div className="row">
@@ -177,7 +186,7 @@ export function AssistanceDesk({ category }: { category: Category }) {
                   <p>
                     {t("supported")} · {m.services.map((c) => t(c)).join(", ")}
                   </p>
-                  <div className="metrics flex-wrap">
+                  <div className="metrics">
                     <span>
                       {t("distance")}
                       <b>
@@ -191,7 +200,7 @@ export function AssistanceDesk({ category }: { category: Category }) {
                     </span>
                     <span>
                       {t("fee")}
-                      <b>₹{m.fee_paise / 100}</b>
+                      <b>{rupees(m.fee_paise)}</b>
                     </span>
                     <span>
                       {t("eta")}
@@ -202,7 +211,8 @@ export function AssistanceDesk({ category }: { category: Category }) {
                     </span>
                   </div>
                   <button
-                    className="primary"
+                    type="button"
+                    className={m.available ? "primary" : "secondary"}
                     disabled={busy || !m.available}
                     onClick={() => request(m.id)}
                   >

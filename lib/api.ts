@@ -57,10 +57,11 @@ async function body(req: NextRequest) {
     if (!allowed) throw new Failure(403, "invalid");
   }
   if (
-    req.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json" ||
-    Number(req.headers.get("content-length")) > 2048
+    req.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json"
   )
     throw new Failure(400, "invalid");
+  if (Number(req.headers.get("content-length")) > 2048)
+    throw new Failure(413, "invalid");
   const reader = req.body?.getReader();
   if (!reader) throw new Failure(400, "invalid");
   const chunks: Uint8Array[] = [];
@@ -134,7 +135,11 @@ export async function handle(req: NextRequest, path: string) {
       res.cookies.set(cookie, sessions[0].id, {
         httpOnly: true,
         sameSite: "strict",
-        secure: process.env.VERCEL === "1" || req.nextUrl.protocol === "https:",
+        secure:
+          process.env.VERCEL === "1" ||
+          req.nextUrl.protocol === "https:" ||
+          req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ===
+            "https",
         path: "/",
         maxAge: 86400,
       });
@@ -153,7 +158,12 @@ export async function handle(req: NextRequest, path: string) {
           ON CONFLICT DO NOTHING RETURNING id,status)
           INSERT INTO ridesafe.request_events(request_id,status) SELECT id,status FROM added RETURNING request_id AS id`,
       ]);
-      if (!rows.length) throw new Failure(409, "requestConflict");
+      if (!rows.length) {
+        const active =
+          await sql`SELECT 1 FROM ridesafe.demo_sessions WHERE id=${sid} AND expires_at>now()`;
+        if (!active.length) throw new Failure(401, "session");
+        throw new Failure(409, "requestConflict");
+      }
       return reply(rows[0], 201);
     }
     if (path === "action") {
@@ -173,7 +183,12 @@ export async function handle(req: NextRequest, path: string) {
         AND r.id=${v.id} AND r.status=ANY(${[...rule.from]}::text[]) AND (${v.mechanicId ?? null}::integer IS NULL OR r.mechanic_id=${v.mechanicId ?? null})
         RETURNING r.id,r.status)
         INSERT INTO ridesafe.request_events(request_id,status) SELECT id,status FROM changed RETURNING status`;
-      if (!rows.length) throw new Failure(409, "stale");
+      if (!rows.length) {
+        const active =
+          await sql`SELECT 1 FROM ridesafe.demo_sessions WHERE id=${sid} AND expires_at>now()`;
+        if (!active.length) throw new Failure(401, "session");
+        throw new Failure(409, "stale");
+      }
       return reply(rows[0]);
     }
     throw new Failure(404, "invalid");
